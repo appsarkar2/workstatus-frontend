@@ -42,9 +42,9 @@ function header(opts = {}) {
 function bottomNav(active) {
   const items = [
     { id: "blocks",  icon: "📋", label: "Blocks",  href: "/dashboard.html" },
-    { id: "reports", icon: "📊", label: "Reports", href: "#" },
+    { id: "guide",   icon: "📖", label: "CSV Guide", href: "/csv-guide.html?block=interruption_report" },
     { id: "home",    icon: "🏠", label: "Home",    href: "/dashboard.html" },
-    { id: "uploads", icon: "📤", label: "Uploads", href: "#" },
+    { id: "uploads", icon: "📤", label: "Uploads", href: "/upload.html" },
     { id: "logout",  icon: "👤", label: "Logout",  href: "#" },
   ];
 

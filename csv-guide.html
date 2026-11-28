@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Guide — WorkStatus</title>
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/modals.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+  <style>
+    .app-body { background-color: #f8fafc; font-family: 'Inter', sans-serif; min-height: 100vh; }
+    .page-container { max-width: 1060px; margin: 0 auto; padding: 20px; }
+    .top-header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 16px 24px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    .header-title { font-size: 18px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+  </style>
+</head>
+<body class="app-body">
+
+  <div class="page-container">
+    <div class="top-header">
+      <div class="header-title">📖 CSV Documentation & Guide</div>
+      <div class="header-actions">
+        <a href="/interruption-dashboard.html" class="btn btn-light" id="btnBackDashboard">← Back to Dashboard</a>
+        <a href="/dashboard.html" class="btn btn-light">🏠 Home</a>
+      </div>
+    </div>
+
+    <div id="csvGuideContainer">
+      <div style="text-align: center; padding: 60px; color: #64748b;">Loading CSV Guide specification...</div>
+    </div>
+  </div>
+
+  <script src="/js/core/utils.js"></script>
+  <script src="/js/core/auth-guard.js"></script>
+  <script src="/js/core/api.js"></script>
+  <script src="/js/ui/modals.js"></script>
+  <script src="/js/components/csv-guide.js"></script>
+
+  <script>
+    (async function() {
+      const params = new URLSearchParams(window.location.search);
+      const blockId = params.get("block") || "interruption_report";
+
+      // Adjust back link based on block
+      const backBtn = document.getElementById("btnBackDashboard");
+      if (backBtn) {
+        if (blockId === "interruption_report") {
+          backBtn.href = "/interruption-dashboard.html";
+          backBtn.innerText = "← Interruption Dashboard";
+        } else {
+          backBtn.href = `/block-detail.html?block=${encodeURIComponent(blockId)}`;
+          backBtn.innerText = "← Back to Block";
+        }
+      }
+
+      try {
+        const config = await apiFetch(`/api/blocks/${blockId}/csv-config`);
+        await CsvGuide.render(document.getElementById("csvGuideContainer"), config, blockId);
+      } catch (err) {
+        document.getElementById("csvGuideContainer").innerHTML = `
+          <div style="background: white; border: 1px solid #fecaca; padding: 30px; border-radius: 12px; text-align: center; color: #991b1b;">
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Failed to load CSV Guide configuration</h3>
+            <p style="font-size: 14px; color: #b91c1c; margin-bottom: 16px;">${escapeHtml(err.message || "Unknown error")}</p>
+            <a href="/dashboard.html" class="btn btn-primary" style="display:inline-block;">Return to Dashboard</a>
+          </div>
+        `;
+      }
+    })();
+  </script>
+</body>
+</html>
