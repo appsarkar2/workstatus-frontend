@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feeder Details — Interruption Report — WorkStatus</title>
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/modals.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <style>
+    .app-body { background-color: #f8fafc; font-family: 'Inter', sans-serif; min-height: 100vh; }
+    .page-container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    .top-header { display: flex; flex-direction: column; gap: 12px; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    @media (min-width: 768px) {
+      .top-header { flex-direction: row; justify-content: space-between; align-items: center; padding: 20px; }
+    }
+    .header-title { font-size: 20px; font-weight: 800; color: #0f172a; }
+    .chart-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 16px; } }
+    .kpi-card { background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; }
+    .kpi-title { font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 8px; text-transform: uppercase; }
+    .kpi-value { font-size: 24px; font-weight: 800; color: #0f172a; }
+    .table-container { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 15px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { background: #f8fafc; padding: 12px; font-size: 12px; font-weight: 800; color: #475569; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
+    td { padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #0f172a; }
+    .skeleton { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; display: inline-block; height: 16px; width: 100%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  </style>
+</head>
+<body class="app-body">
+  <div class="page-container">
+    
+    <!-- Top Header -->
+    <div class="top-header">
+      <div>
+        <div id="feederHeaderTitle" class="header-title">⚡ Feeder Details</div>
+        <div id="feederHeaderMeta" class="text-xs text-slate-500 mt-1">Loading feeder metadata...</div>
+      </div>
+      <div class="header-actions">
+        <a href="/interruption-dashboard.html" id="btnBackDashboard" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">← Back to Dashboard</a>
+      </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">Total Outage Hours</div>
+        <div class="kpi-value" id="kpi-outage-hrs"><span class="skeleton" style="width: 80px;"></span></div>
+      </div>
+      <div class="kpi-card" style="border-left-color: #10b981;">
+        <div class="kpi-title">Availability %</div>
+        <div class="kpi-value" id="kpi-availability"><span class="skeleton" style="width: 70px;"></span></div>
+      </div>
+      <div class="kpi-card" style="border-left-color: #f97316;">
+        <div class="kpi-title">Daily Average</div>
+        <div class="kpi-value" id="kpi-daily-avg"><span class="skeleton" style="width: 70px;"></span></div>
+      </div>
+      <div class="kpi-card" style="border-left-color: #8b5cf6;">
+        <div class="kpi-title">Total Trips</div>
+        <div class="kpi-value" id="kpi-trips"><span class="skeleton" style="width: 50px;"></span></div>
+      </div>
+    </div>
+
+    <!-- Monthly Trend & Availability Chart -->
+    <div class="chart-card">
+      <h3 class="text-base font-bold text-slate-800 mb-3">Monthly Outage Hours & Availability Trend</h3>
+      <div style="position:relative; height:300px; width:100%;">
+        <canvas id="chartFeederMonthly"></canvas>
+      </div>
+    </div>
+
+    <!-- Monthly History Table -->
+    <div class="chart-card">
+      <h3 class="text-base font-bold text-slate-800 mb-2">Monthly Breakdown History</h3>
+      <p class="text-xs text-slate-500 mb-3">Detailed outage and trip metrics per month for this feeder.</p>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Substation</th>
+              <th>Voltage</th>
+              <th>Outage Hours</th>
+              <th>Availability %</th>
+              <th>Trips</th>
+            </tr>
+          </thead>
+          <tbody id="feederHistoryTbody">
+            <tr><td colspan="6" style="text-align:center; padding: 30px;"><span class="skeleton" style="width: 200px;"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth-guard.js"></script>
+  <script src="/js/pages/interruption-feeder.js"></script>
+</body>
+</html>

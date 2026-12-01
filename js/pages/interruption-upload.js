@@ -35,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     setupDragAndDrop();
+    loadUploadHistory();
 });
 
 function setupDragAndDrop() {
@@ -223,5 +224,336 @@ function renderPreview(data) {
         btnConfirm.classList.add("hidden");
     }
 }
+function renderStructureCheck(data) {
+    const scContainer = document.getElementById("structureCheckContainer");
+    const promptsList = document.getElementById("structurePromptsList");
+    const confirmationOptions = document.getElementById("confirmationOptions");
+    const lblConfirmStructure = document.getElementById("lblConfirmStructure");
+    
+    if (!scContainer || !promptsList) return;
+
+    const struct = data.structureCheck || {};
+    const hasNew = struct.hasNewStructure || (struct.zones?.some(x => x.status === 'new') || struct.regions?.some(x => x.status === 'new') || struct.divisions?.some(x => x.status === 'new'));
+    const possibleMatches = [];
+    
+    ['zones', 'regions', 'divisions', 'substations', 'feeders'].forEach(etype => {
+        (struct[etype] || []).forEach(item => {
+            if (item.status === 'possible_match') {
+                possibleMatches.push({ type: etype, ...item });
+            }
+        });
+    });
+
+    if (hasNew || possibleMatches.length > 0) {
+        scContainer.classList.remove("hidden");
+        confirmationOptions.classList.remove("hidden");
+        if (hasNew) {
+            lblConfirmStructure.classList.remove("hidden");
+        } else {
+            lblConfirmStructure.classList.add("hidden");
+        }
+
+        promptsList.innerHTML = "";
+        possibleMatches.forEach((pm, idx) => {
+            const div = document.createElement("div");
+            div.className = "p-3 bg-white border border-amber-200 rounded-lg space-y-2";
+            let candidatesHtml = `<select id="pm_res_${idx}" class="w-full px-2 py-1.5 border border-slate-300 rounded text-xs bg-slate-50 focus:ring-2 focus:ring-blue-500" onchange="onPromptResolved()">
+                <option value="">-- Choose matching existing ${pm.type.slice(0,-1)} or treat as new --</option>
+                <option value="treat_as_new">✨ Treat as New entity (${escapeHtml(pm.name)})</option>`;
+            (pm.candidates || []).forEach(c => {
+                candidatesHtml += `<option value="same_as:${c.id}">🔗 Same as existing: ${escapeHtml(c.name)} (${c.score}% match)</option>`;
+            });
+            candidatesHtml += `</select>`;
+
+            div.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span class="font-extrabold text-amber-900 uppercase">Possible match for ${pm.type.slice(0,-1)}: <span class="text-blue-700">"${escapeHtml(pm.name)}"</span></span>
+                    <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">Action Required</span>
+                </div>
+                ${candidatesHtml}
+            `;
+            promptsList.appendChild(div);
+        });
+    } else {
+        scContainer.classList.add("hidden");
+        confirmationOptions.classList.add("hidden");
+    }
+}
+
+function renderAlreadyUploadedWarning(data) {
+    const warningBox = document.getElementById("alreadyUploadedWarningBox");
+    const chkReplace = document.getElementById("chkReplaceExisting");
+    const struct = data.structureCheck || {};
+    if (!warningBox) return;
+
+    if (struct.alreadyUploaded) {
+        warningBox.classList.remove("hidden");
+        if (chkReplace) chkReplace.checked = true;
+    } else {
+        warningBox.classList.add("hidden");
+    }
+}
+
+function onPromptResolved() {
+    updateConfirmUploadGating();
+}
+
+document.addEventListener("change", (e) => {
+    if (e.target && (e.target.id === "chkConfirmStructure" || e.target.id === "chkReplaceExisting" || e.target.id?.startsWith("pm_res_"))) {
+        updateConfirmUploadGating();
+    }
+});
+
+function updateConfirmUploadGating() {
+    const btnConfirm = document.getElementById("btnConfirmUpload");
+    if (!btnConfirm) return;
+
+    if (!previewData || (previewData.errors && previewData.errors.length > 0)) {
+        btnConfirm.classList.add("hidden");
+        return;
+    }
+
+    const promptsList = document.getElementById("structurePromptsList");
+    const selects = promptsList ? promptsList.querySelectorAll("select") : [];
+    let allPromptsAnswered = true;
+    selects.forEach(sel => {
+        if (!sel.value) allPromptsAnswered = false;
+    });
+
+    if (!allPromptsAnswered) {
+        btnConfirm.classList.add("hidden");
+        return;
+    }
+
+    const struct = previewData.structureCheck || {};
+    const hasNew = struct.hasNewStructure || (struct.zones?.some(x => x.status === 'new') || struct.regions?.some(x => x.status === 'new') || struct.divisions?.some(x => x.status === 'new'));
+    const chkConfirmStructure = document.getElementById("chkConfirmStructure");
+    if (hasNew && chkConfirmStructure && !chkConfirmStructure.checked) {
+        btnConfirm.classList.add("hidden");
+        return;
+    }
+
+    btnConfirm.classList.remove("hidden");
+}
 
 
+async function handleConfirmUpload() {
+    if (!previewData || !selectedFile) return;
+
+    const btnConfirm = document.getElementById("btnConfirmUpload");
+    btnConfirm.setAttribute("disabled", "true");
+    btnConfirm.textContent = "Uploading...";
+
+    const summary = previewData.summary || {};
+    const chkReplace = document.getElementById("chkReplaceExisting");
+    const chkConfirmStructure = document.getElementById("chkConfirmStructure");
+
+    const resolutions = {
+        zones: {},
+        regions: {},
+        divisions: {},
+        substations: {},
+        feeders: {}
+    };
+
+    ['zones', 'regions', 'divisions', 'substations', 'feeders'].forEach(etype => {
+        (previewData.structureCheck?.[etype] || []).forEach((item, idx) => {
+            if (item.status === 'possible_match') {
+                const sel = document.getElementById(`pm_res_${idx}`);
+                if (sel && sel.value) {
+                    const val = sel.value;
+                    if (val === 'treat_as_new') {
+                        resolutions[etype][item.name] = { action: 'treat_as_new' };
+                    } else if (val.startsWith('same_as:')) {
+                        const targetId = val.split(':')[1];
+                        resolutions[etype][item.name] = { action: 'same_as', targetId: targetId };
+                    }
+                }
+            }
+        });
+    });
+
+    const payload = {
+        parsed_records: previewData.parsed_records || [],
+        summary: summary,
+        replace_existing: chkReplace ? chkReplace.checked : false,
+        confirm_new_structure: chkConfirmStructure ? chkConfirmStructure.checked : false,
+        resolutions: resolutions
+    };
+
+    try {
+        const res = await fetch("/api/blocks/interruption_report/upload/confirm", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        btnConfirm.removeAttribute("disabled");
+        btnConfirm.textContent = "🚀 Confirm & Commit Upload";
+
+        if (!res.ok) {
+            showToast(data.detail || "Upload failed - no data was saved", "error");
+            btnConfirm.insertAdjacentHTML('afterend', `<div class="mt-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 font-bold">Upload failed - no data was saved: ${escapeHtml(data.detail || 'Unknown error')}</div>`);
+            return;
+        }
+
+        document.getElementById("previewCard").classList.add("hidden");
+        const successCard = document.getElementById("successCard");
+        successCard.classList.remove("hidden");
+
+        const rowsSaved = data.rowsSaved ?? summary.rowCount ?? 0;
+        const structAdded = data.structureItemsCreated ?? 0;
+        const aliasesLearned = data.aliasesLearned ?? 0;
+
+        document.getElementById("successMessage").innerHTML = `
+            Successfully committed <b>${rowsSaved}</b> interruption rows.<br>
+            Structure items added: <b>${structAdded}</b> | Aliases learned: <b>${aliasesLearned}</b>
+        `;
+
+        loadUploadHistory();
+
+    } catch (err) {
+        console.error(err);
+        btnConfirm.removeAttribute("disabled");
+        btnConfirm.textContent = "🚀 Confirm & Commit Upload";
+        showToast("Upload failed - no data was saved", "error");
+        btnConfirm.insertAdjacentHTML('afterend', `<div class="mt-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 font-bold">Upload failed - no data was saved</div>`);
+    }
+}
+
+async function downloadCorrectedCsv() {
+    if (!selectedFile) return;
+
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+
+    const zoneOverride = document.getElementById("inputZone")?.value;
+    const regionOverride = document.getElementById("inputRegion")?.value;
+    let url = "/api/blocks/interruption_report/upload/corrected-csv";
+    const qp = [];
+    if (zoneOverride) qp.push(`zone=${encodeURIComponent(zoneOverride)}`);
+    if (regionOverride) qp.push(`region=${encodeURIComponent(regionOverride)}`);
+    if (qp.length > 0) url += "?" + qp.join("&");
+
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
+            },
+            body: formData
+        });
+
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            showToast(data.detail || "Failed to download corrected CSV", "error");
+            return;
+        }
+
+        const blob = await res.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = `CORRECTED_${selectedFile.name.replace(/\.[^/.]+$/, "")}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast("Corrected CSV downloaded successfully", "success");
+    } catch (err) {
+        console.error(err);
+        showToast("Network error downloading corrected CSV", "error");
+    }
+}
+
+
+
+async function loadUploadHistory() {
+    const tbody = document.getElementById("uploadHistoryTableBody");
+    if (!tbody) return;
+
+    try {
+        const res = await fetch("/api/blocks/interruption_report/uploads", {
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
+            }
+        });
+
+        if (!res.ok) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Failed to load upload history</td></tr>`;
+            return;
+        }
+
+        const data = await res.json();
+        const uploads = data.uploads || [];
+
+        if (uploads.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No upload history found</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = "";
+        uploads.forEach(u => {
+            const tr = document.createElement("tr");
+            const uploadId = u.uploadId || u._id;
+            const filename = u.filename || '-';
+            const division = u.division || '-';
+            const month = u.month || '-';
+            const status = u.status || 'completed';
+            const rowsSaved = u.rowsSaved ?? u.recordCount ?? 0;
+            const uploadedAt = u.uploadedAt ? new Date(u.uploadedAt).toLocaleString() : '-';
+
+            const statusBadge = status === 'undone' 
+                ? `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-slate-100 text-slate-600">Undone</span>`
+                : `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800">Completed</span>`;
+
+            tr.innerHTML = `
+                <td class="p-2.5 font-bold text-slate-900">${escapeHtml(filename)}</td>
+                <td class="p-2.5 text-slate-700">${escapeHtml(division)} (${escapeHtml(month)})</td>
+                <td class="p-2.5">${statusBadge}</td>
+                <td class="p-2.5 font-semibold text-slate-800">${rowsSaved}</td>
+                <td class="p-2.5 text-slate-500 text-[11px]">${uploadedAt}</td>
+                <td class="p-2.5 text-right">
+                    ${status !== 'undone' ? `<button onclick="confirmUndoUpload('${uploadId}', '${escapeHtml(filename)}')"" class="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-bold text-xs transition">Undo this upload</button>` : `<span class="text-slate-400 text-xs italic">Revoked</span>`}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+    } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Error loading upload history</td></tr>`;
+    }
+}
+
+function confirmUndoUpload(uploadId, filename) {
+    if (confirm(`Are you sure you want to undo the upload for "${filename}"? This will delete the committed records and roll back structure rollups.`)) {
+        executeUndoUpload(uploadId);
+    }
+}
+
+async function executeUndoUpload(uploadId) {
+    try {
+        const res = await fetch(`/api/blocks/interruption_report/uploads/${uploadId}/undo`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
+            }
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.detail || "Failed to undo upload", "error");
+            return;
+        }
+
+        showToast("Upload successfully undone and records rolled back", "success");
+        loadUploadHistory();
+    } catch (err) {
+        console.error(err);
+        showToast("Network error during undo", "error");
+    }
+}

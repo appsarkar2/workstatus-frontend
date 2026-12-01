@@ -9,42 +9,56 @@
   <link rel="stylesheet" href="/css/components.css" />
   <link rel="stylesheet" href="/css/modals.css" />
   <link rel="stylesheet" href="/css/pages.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
   
   <style>
-    /* Custom styles to match the Puja dashboard layout */
     .app-body { background-color: #f8fafc; font-family: 'Inter', sans-serif; min-height: 100vh; }
-    .page-container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    .page-container { max-width: 1200px; margin: 0 auto; padding: 16px; }
     
     /* Header */
-    .top-header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .top-header { display: flex; flex-direction: column; gap: 12px; background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    @media (min-width: 768px) {
+      .top-header { flex-direction: row; justify-content: space-between; align-items: center; padding: 20px; }
+    }
     .header-title { font-size: 20px; font-weight: 800; color: #0f172a; }
-    .header-actions { display: flex; gap: 10px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     
     /* Filters */
-    .filter-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
-    .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+    .filter-card { background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .filter-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) {
+      .filter-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    }
+    @media (min-width: 1024px) {
+      .filter-grid { grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    }
     .input-group label { display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px; }
     .input-field { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #f8fafc; }
     
     /* KPI Cards */
-    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 20px; }
-    @media (max-width: 768px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    .kpi-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; }
+    .kpi-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 20px; }
+    @media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1024px) { .kpi-grid { grid-template-columns: repeat(5, 1fr); gap: 16px; } }
+    .kpi-card { background: white; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; }
     .kpi-card:nth-child(1) { border-left-color: #3b82f6; }
     .kpi-card:nth-child(2) { border-left-color: #f97316; }
     .kpi-card:nth-child(3) { border-left-color: #8b5cf6; }
     .kpi-card:nth-child(4) { border-left-color: #10b981; }
     .kpi-card:nth-child(5) { border-left-color: #ef4444; }
     .kpi-title { font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 8px; text-transform: uppercase; }
-    .kpi-value { font-size: 28px; font-weight: 800; color: #0f172a; }
+    .kpi-value { font-size: 24px; font-weight: 800; color: #0f172a; }
     
-    /* Table */
-    .chart-card { background: white; padding: 24px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    /* Table / Card */
+    .chart-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
     .table-container { overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 15px; }
     table { width: 100%; border-collapse: collapse; text-align: left; }
     th { background: #f8fafc; padding: 12px; font-size: 12px; font-weight: 800; color: #475569; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
     td { padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; color: #0f172a; }
-    
+
+    /* Empty States & Skeletons */
+    .skeleton { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 4px; display: inline-block; height: 16px; width: 100%; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
     /* Drawer */
     .drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 1000; }
     .drawer-overlay.show { display: block; }
@@ -62,50 +76,188 @@
     <div class="top-header">
       <div class="header-title">⚡ Interruption Report</div>
       <div class="header-actions">
-        <a href="/csv-guide.html?block=interruption_report" class="btn btn-light" title="CSV Guide & Specifications">📖 CSV Guide</a>
-        <button class="btn btn-primary" id="btnUploadCsv" onclick="document.getElementById('csvUpload').click()">📤 Upload CSV</button>
-        <input type="file" id="csvUpload" accept=".csv" style="display:none;">
-        <a href="/dashboard.html" class="btn btn-light">← Back</a>
+        <a href="/interruption-upload.html" id="btnUploadCsvHeader" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition shadow-sm" style="display:none;">📤 Upload CSV</a>
+        <button id="btnDownloadSample" onclick="downloadSampleCsv()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition shadow-sm">📥 Download sample CSV</button>
+        <a href="/csv-guide.html?block=interruption_report" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">📖 How to prepare your CSV</a>
+        <a href="/interruption-compare.html" id="btnCompare" class="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold transition shadow-sm">📊 Compare</a>
+        <a href="/interruption-structure.html" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">🏢 Structure</a>
+        <a href="/interruption-tracker.html" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">📈 Tracker</a>
+        <a href="/dashboard.html" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">← Back</a>
       </div>
     </div>
 
-    <!-- Filters -->
+    <!-- Empty Database State Banner -->
+    <div id="emptyDbBanner" style="display:none;" class="bg-amber-50 border border-amber-200 rounded-xl p-6 mb-6 text-center shadow-sm">
+      <div class="text-3xl mb-2">⚡</div>
+      <h3 class="text-lg font-bold text-amber-900 mb-1">No Interruption Data in Database</h3>
+      <p class="text-sm text-amber-700 mb-4">Get started by uploading your monthly interruption CSV report or downloading the official sample template.</p>
+      <div class="flex justify-center gap-3 flex-wrap">
+        <a href="/interruption-upload.html" id="emptyDbUploadBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-bold shadow transition" style="display:none;">📤 Upload CSV</a>
+        <button onclick="downloadSampleCsv()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-bold shadow transition">📥 Download sample CSV</button>
+        <a href="/csv-guide.html?block=interruption_report" class="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-sm font-bold shadow transition">📖 How to prepare your CSV</a>
+      </div>
+    </div>
+
+    <!-- Filters & Selection Status Bar -->
     <div class="filter-card">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+        <div>
+          <span id="showingSelectionText" class="text-sm font-bold text-slate-800">Showing: All Records</span>
+        </div>
+        <div id="clearFiltersContainer" style="display:none;">
+          <button onclick="clearAllFilters()" class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 transition">✕ Clear filters</button>
+        </div>
+      </div>
+
       <div class="filter-grid">
-        <div class="input-group"><label>Zone</label><select id="filter_zone" class="input-field"><option value="">All Zones</option></select></div>
-        <div class="input-group"><label>Region</label><select id="filter_reg" class="input-field"><option value="">All Regions</option></select></div>
-        <div class="input-group"><label>Division</label><select id="filter_divn_name" class="input-field"><option value="">All Divisions</option></select></div>
-        <div class="input-group"><label>Substation</label><select id="filter_substation" class="input-field"><option value="">All Substations</option></select></div>
+        <div class="input-group">
+          <label>Zone</label>
+          <select id="filter_zone" class="input-field"><option value="">All Zones</option></select>
+        </div>
+        <div class="input-group">
+          <label>Region</label>
+          <select id="filter_reg" class="input-field"><option value="">All Regions</option></select>
+        </div>
+        <div class="input-group">
+          <label>Division</label>
+          <select id="filter_divn_name" class="input-field"><option value="">All Divisions</option></select>
+        </div>
+        <div class="input-group">
+          <label>Substation</label>
+          <select id="filter_substation" class="input-field"><option value="">All Substations</option></select>
+        </div>
+        <div class="input-group">
+          <label>Month Range</label>
+          <div class="flex items-center gap-1">
+            <select id="filter_from" class="input-field text-xs"><option value="">From</option></select>
+            <span class="text-slate-400 text-xs">to</span>
+            <select id="filter_to" class="input-field text-xs"><option value="">To</option></select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Voltage</label>
+          <select id="filter_voltage" class="input-field">
+            <option value="ALL">All Voltages</option>
+            <option value="33 KV">33 KV</option>
+            <option value="11 KV">11 KV</option>
+          </select>
+        </div>
       </div>
     </div>
 
     <!-- KPI Cards -->
     <div class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-title">Total Feeders</div><div class="kpi-value" id="kpi-total-feeders">0</div></div>
-      <div class="kpi-card"><div class="kpi-title">Avg Daily Outage</div><div class="kpi-value" id="kpi-avg-daily">0</div></div>
-      <div class="kpi-card"><div class="kpi-title">Monthly Range</div><div class="kpi-value" id="kpi-monthly-range">0</div></div>
-      <div class="kpi-card"><div class="kpi-title">Avg Yearly</div><div class="kpi-value" id="kpi-avg-yearly">0</div></div>
-      <div class="kpi-card"><div class="kpi-title">Concern Feeders</div><div class="kpi-value" id="kpi-concern-feeders">0</div></div>
+      <div class="kpi-card">
+        <div class="kpi-title">Total Feeders</div>
+        <div class="kpi-value" id="kpi-total-feeders"><span class="skeleton" style="width: 60px;"></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Avg Daily Outage</div>
+        <div class="kpi-value" id="kpi-avg-daily"><span class="skeleton" style="width: 60px;"></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Monthly Range</div>
+        <div class="kpi-value" id="kpi-monthly-range"><span class="skeleton" style="width: 80px;"></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Avg Yearly</div>
+        <div class="kpi-value" id="kpi-avg-yearly"><span class="skeleton" style="width: 60px;"></span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">Concern Feeders</div>
+        <div class="kpi-value" id="kpi-concern-feeders"><span class="skeleton" style="width: 50px;"></span></div>
+      </div>
     </div>
 
-    <!-- Table -->
+    <!-- Feeders List Card -->
     <div class="chart-card">
-      <h3 class="chart-title">Feeders List (Highest to Lowest Outage)</h3>
-      <div class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Feeder Name</th>
-              <th>Substation</th>
-              <th>Daily (Hrs)</th>
-              <th>Monthly (Hrs)</th>
-              <th>Trips</th>
-            </tr>
-          </thead>
-          <tbody id="feederTableBody">
-            <tr><td colspan="5" style="text-align:center;">Loading data...</td></tr>
-          </tbody>
-        </table>
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Feeders List</h3>
+          <p class="text-xs text-slate-500">Mobile-first cards with performance badges, daily/monthly hours, and trends.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <!-- Sort Chips -->
+          <div class="inline-flex rounded-lg p-1 bg-slate-100 border border-slate-200 text-xs font-bold">
+            <button id="sortChipWorst" onclick="setFeederSort('worst')" class="px-3 py-1.5 rounded-md bg-blue-600 text-white shadow-sm transition">Worst</button>
+            <button id="sortChipImproved" onclick="setFeederSort('most_improved')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">Most improved</button>
+            <button id="sortChipDeteriorated" onclick="setFeederSort('most_deteriorated')" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">Most deteriorated</button>
+          </div>
+          <!-- Search Input -->
+          <input type="text" id="searchFeeder" placeholder="Search feeder name..." class="input-field text-xs py-2 px-3 w-full sm:w-56" oninput="onSearchInput()">
+        </div>
+      </div>
+
+      <!-- Feeder Cards Grid -->
+      <div id="feederCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+        <div class="col-span-full text-center py-10">
+          <span class="skeleton" style="width: 200px; height: 24px;"></span>
+        </div>
+      </div>
+
+      <!-- Load More Pagination -->
+      <div id="loadMoreContainer" class="text-center py-3" style="display:none;">
+        <button id="loadMoreBtn" onclick="loadMoreFeeders()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl border border-slate-200 transition shadow-sm">
+          📥 Load more feeders
+        </button>
+      </div>
+    </div>
+
+    <!-- Charts Section (Part 3) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      <!-- 1. Monthly Trend (+ Target Line) -->
+      <div class="chart-card">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Monthly Trend & Availability vs Target</h3>
+        <div style="position:relative; height:280px; width:100%;">
+          <canvas id="chartMonthlyTrend"></canvas>
+        </div>
+      </div>
+
+      <!-- 2. Stacked Monthly Bar (transient/sustained/planned/emergency) -->
+      <div class="chart-card">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Monthly Outages Breakdown (Stacked)</h3>
+        <div style="position:relative; height:280px; width:100%;">
+          <canvas id="chartStackedMonthly"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      <!-- 3. Top 10 Worst Feeders -->
+      <div class="chart-card">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Top 10 Worst Feeders (Outage Hours)</h3>
+        <div style="position:relative; height:300px; width:100%;">
+          <canvas id="chartTop10Worst"></canvas>
+        </div>
+      </div>
+
+      <!-- 4. Feeder x Month Heatmap -->
+      <div class="chart-card">
+        <h3 class="text-base font-bold text-slate-800 mb-3">Feeder x Month Outage Heatmap (Hrs)</h3>
+        <div id="heatmapContainer" class="overflow-x-auto" style="max-height: 300px;">
+          <div style="text-align:center; padding:40px; color:#64748b;"><span class="skeleton" style="width:200px;"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Breakdown by next level with metric switch -->
+    <div class="chart-card">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+        <div>
+          <h3 id="nextLevelTitle" class="text-base font-bold text-slate-800">Breakdown by Next Level</h3>
+          <p class="text-xs text-slate-500">Click any bar to apply filter and refresh all dashboard cards/charts/lists.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-bold text-slate-600 uppercase">Metric:</label>
+          <select id="breakdownMetricSelect" class="input-field text-xs py-1 px-2" onchange="onBreakdownMetricChange()">
+            <option value="hours">Outage Hours</option>
+            <option value="availability">Availability %</option>
+            <option value="trips">Trips</option>
+          </select>
+        </div>
+      </div>
+      <div style="position:relative; height:300px; width:100%;">
+        <canvas id="chartNextLevel"></canvas>
       </div>
     </div>
 
@@ -134,10 +286,12 @@
       </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/js/core/utils.js"></script>
   <script src="/js/core/auth-guard.js"></script>
   <script src="/js/core/api.js"></script>
   <script src="/js/ui/modals.js"></script>
+  <script src="/js/ui/charts.js"></script>
   <script src="/js/pages/interruption-dashboard.js"></script>
 </body>
 </html>
