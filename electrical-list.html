@@ -536,20 +536,108 @@
 
         const currentStatus = scheme.status || scheme.overall_status || "Planning";
 
+        const currentPhase = scheme.phase || "Phase-I";
+        const currentVoltage = scheme.voltage_level || "11 KV";
+
         document.getElementById("modalBodyContent").innerHTML = `
             <form id="editSchemeForm" onsubmit="saveSchemeEdit(event, '${scheme._id || scheme.id}');">
                 <div class="section-block">
-                    <div class="section-block-header">✏️ Lifecycle Status & Planning</div>
-                    <div class="edit-form-group">
-                        <label>Scheme Status *</label>
-                        <select id="edit_status" class="form-select">
-                            <option value="Planning" ${currentStatus === 'Planning' ? 'selected' : ''}>Planning</option>
-                            <option value="Proposal" ${currentStatus === 'Proposal' ? 'selected' : ''}>Proposal</option>
-                            <option value="Working" ${currentStatus === 'Working' ? 'selected' : ''}>Working</option>
-                            <option value="Completed" ${currentStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-                        </select>
+                    <div class="section-block-header">🏢 Hierarchy & Basic Info</div>
+                    <div class="grid-3">
+                        <div class="edit-form-group">
+                            <label>Phase</label>
+                            <select id="edit_phase" class="form-control">
+                                <option value="Phase-I" ${currentPhase === 'Phase-I' ? 'selected' : ''}>Phase-I</option>
+                                <option value="Phase-II" ${currentPhase === 'Phase-II' ? 'selected' : ''}>Phase-II</option>
+                                <option value="Phase-III" ${currentPhase === 'Phase-III' ? 'selected' : ''}>Phase-III</option>
+                            </select>
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Zone</label>
+                            <input type="text" id="edit_zone" value="${escapeHtml(scheme.zone || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Region</label>
+                            <input type="text" id="edit_region" value="${escapeHtml(scheme.region || '')}">
+                        </div>
                     </div>
                     <div class="grid-3" style="margin-top: 15px;">
+                        <div class="edit-form-group">
+                            <label>Division</label>
+                            <input type="text" id="edit_division" value="${escapeHtml(scheme.division || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Scheme Head</label>
+                            <input type="text" id="edit_scheme_head" value="${escapeHtml(scheme.scheme_head || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Voltage Level</label>
+                            <select id="edit_voltage_level" class="form-control">
+                                <option value="11 KV" ${currentVoltage === '11 KV' ? 'selected' : ''}>11 KV</option>
+                                <option value="33 KV" ${currentVoltage === '33 KV' ? 'selected' : ''}>33 KV</option>
+                                <option value="Misc" ${currentVoltage === 'Misc' ? 'selected' : ''}>Misc</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-block-header">⚙️ Scheme & Technical Details</div>
+                    <div class="edit-form-group">
+                        <label>Name of Scheme *</label>
+                        <input type="text" id="edit_scheme_name" value="${escapeHtml(scheme.scheme_name || '')}" required>
+                    </div>
+                    <div class="grid-3" style="margin-top: 15px;">
+                        <div class="edit-form-group">
+                            <label>Existing Parameter</label>
+                            <input type="text" id="edit_existing_parameter" value="${escapeHtml(scheme.existing_parameter || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Proposed Parameter</label>
+                            <input type="text" id="edit_proposed_parameter" value="${escapeHtml(scheme.proposed_parameter || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Loading / Peak Load</label>
+                            <input type="text" id="edit_loading_peak" value="${escapeHtml(scheme.loading_peak || '')}">
+                        </div>
+                    </div>
+                    <div class="grid-2" style="margin-top: 15px;">
+                        <div class="edit-form-group">
+                            <label>Related Substation (SS)</label>
+                            <input type="text" id="edit_related_ss" value="${escapeHtml(scheme.related_ss || scheme.substation || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>eOffice Ref.</label>
+                            <input type="text" id="edit_eoffice_ref" value="${escapeHtml(scheme.eoffice_ref || '')}">
+                        </div>
+                    </div>
+                    <div class="edit-form-group" style="margin-top: 15px;">
+                        <label>Major Material Requirement</label>
+                        <textarea id="edit_major_materials" rows="2">${escapeHtml(scheme.major_materials || scheme.major_material || '')}</textarea>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-block-header">💰 Financial / Estimate Details</div>
+                    <div class="grid-3">
+                        <div class="edit-form-group">
+                            <label>TAA No.</label>
+                            <input type="text" id="edit_taa_no" value="${escapeHtml(scheme.taa_no || '')}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>TAA Value (₹)</label>
+                            <input type="number" step="0.01" id="edit_taa_value" value="${scheme.taa_value !== undefined && scheme.taa_value !== null ? scheme.taa_value : ''}">
+                        </div>
+                        <div class="edit-form-group">
+                            <label>Billed Value (₹)</label>
+                            <input type="number" step="0.01" id="edit_billed_value" value="${scheme.billed_value !== undefined && scheme.billed_value !== null ? scheme.billed_value : ''}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-block-header">⏱️ Timeline & Dates</div>
+                    <div class="grid-3">
                         <div class="edit-form-group">
                             <label>Planning Date</label>
                             <input type="date" id="edit_planning_date" value="${scheme.planning_date || ''}">
@@ -559,58 +647,46 @@
                             <input type="date" id="edit_proposal_initiate_date" value="${scheme.proposal_initiate_date || ''}">
                         </div>
                         <div class="edit-form-group">
-                            <label>Target Date of Completion</label>
-                            <input type="date" id="edit_target_date" value="${scheme.target_date || ''}">
-                        </div>
-                    </div>
-                    <div class="grid-3" style="margin-top: 15px;">
-                        <div class="edit-form-group">
                             <label>TAA Date</label>
                             <input type="date" id="edit_taa_date" value="${scheme.taa_date || ''}">
                         </div>
+                    </div>
+                    <div class="grid-2" style="margin-top: 15px;">
                         <div class="edit-form-group">
-                            <label>TAA No.</label>
-                            <input type="text" id="edit_taa_no" value="${scheme.taa_no || ''}">
+                            <label>Target Date</label>
+                            <input type="date" id="edit_target_date" value="${scheme.target_date || ''}">
                         </div>
+                        <div class="edit-form-group">
+                            <label>Scheme Status *</label>
+                            <select id="edit_status" class="form-control">
+                                <option value="Planning" ${currentStatus === 'Planning' ? 'selected' : ''}>Planning</option>
+                                <option value="Proposal" ${currentStatus === 'Proposal' ? 'selected' : ''}>Proposal</option>
+                                <option value="Working" ${currentStatus === 'Working' ? 'selected' : ''}>Working</option>
+                                <option value="Completed" ${currentStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-block">
+                    <div class="section-block-header">📝 Remarks & Other Info</div>
+                    <div class="grid-2" style="margin-bottom: 15px;">
                         <div class="edit-form-group">
                             <label>Presently With</label>
-                            <input type="text" id="edit_presently_with" value="${scheme.presently_with || ''}">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="section-block">
-                    <div class="section-block-header">💰 Cost & Financials (Values in ₹ Lakh / Cr)</div>
-                    <div class="grid-2">
-                        <div class="edit-form-group">
-                            <label>TAA Value</label>
-                            <input type="number" step="0.01" id="edit_taa_value" value="${scheme.taa_value !== undefined && scheme.taa_value !== null ? scheme.taa_value : ''}">
+                            <input type="text" id="edit_presently_with" value="${escapeHtml(scheme.presently_with || '')}">
                         </div>
                         <div class="edit-form-group">
-                            <label>Billed Value Till Date</label>
-                            <input type="number" step="0.01" id="edit_billed_value" value="${scheme.billed_value !== undefined && scheme.billed_value !== null ? scheme.billed_value : ''}">
+                            <label>Priority</label>
+                            <input type="text" id="edit_priority" value="${escapeHtml(scheme.priority || '')}">
                         </div>
                     </div>
-                </div>
-
-                <div class="section-block">
-                    <div class="section-block-header">⚙️ Technical Parameters & Remarks</div>
                     <div class="edit-form-group">
-                        <label>Related Substation (SS)</label>
-                        <input type="text" id="edit_related_ss" value="${scheme.related_ss || scheme.substation || ''}">
-                    </div>
-                    <div class="edit-form-group">
-                        <label>Major Material Requirement</label>
-                        <textarea id="edit_major_materials" rows="2">${scheme.major_materials || scheme.major_material || ''}</textarea>
-                    </div>
-                    <div class="edit-form-group">
-                        <label>Work Status / Remarks</label>
-                        <textarea id="edit_work_status" rows="3">${scheme.work_status || scheme.detailed_status || ''}</textarea>
+                        <label>Detailed Work Status / Remarks</label>
+                        <textarea id="edit_work_status" rows="3">${escapeHtml(scheme.work_status || scheme.detailed_status || '')}</textarea>
                     </div>
                 </div>
             </form>
         `;
-
         document.getElementById("modalFooter").innerHTML = `
             <button type="button" onclick="toggleEditMode(false)" class="btn-secondary">Cancel</button>
             <button type="button" onclick="document.getElementById('editSchemeForm').requestSubmit()" class="btn-primary">💾 Save Changes</button>
@@ -634,17 +710,31 @@
         const payload = {
             status: statusVal,
             overall_status: statusVal,
-            planning_date: getValue('edit_planning_date'),
-            proposal_initiate_date: getValue('edit_proposal_initiate_date'),
-            target_date: getValue('edit_target_date'),
-            presently_with: getValue('edit_presently_with'),
+            phase: getValue('edit_phase'),
+            zone: getValue('edit_zone'),
+            region: getValue('edit_region'),
+            division: getValue('edit_division'),
+            scheme_head: getValue('edit_scheme_head'),
+            voltage_level: getValue('edit_voltage_level'),
+            scheme_name: getValue('edit_scheme_name'),
+            existing_parameter: getValue('edit_existing_parameter'),
+            proposed_parameter: getValue('edit_proposed_parameter'),
+            loading_peak: getValue('edit_loading_peak'),
+            related_ss: getValue('edit_related_ss'),
+            eoffice_ref: getValue('edit_eoffice_ref'),
+            major_materials: getValue('edit_major_materials'),
+            major_material: getValue('edit_major_materials'),
             taa_no: getValue('edit_taa_no'),
             taa_date: getValue('edit_taa_date'),
             taa_value: getFloatValue('edit_taa_value'),
             billed_value: getFloatValue('edit_billed_value'),
-            related_ss: getValue('edit_related_ss'),
-            major_materials: getValue('edit_major_materials'),
-            work_status: getValue('edit_work_status')
+            planning_date: getValue('edit_planning_date'),
+            proposal_initiate_date: getValue('edit_proposal_initiate_date'),
+            presently_with: getValue('edit_presently_with'),
+            target_date: getValue('edit_target_date'),
+            priority: getValue('edit_priority'),
+            work_status: getValue('edit_work_status'),
+            detailed_status: getValue('edit_work_status')
         };
 
         try {
