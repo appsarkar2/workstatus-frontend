@@ -42,6 +42,31 @@
         </div>
 
         <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pb-2 border-b border-slate-100">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Zone</label>
+              <select id="selectZone" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">-- All / Auto --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Region</label>
+              <select id="selectRegion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">-- All / Auto --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Division</label>
+              <select id="selectDivision" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">-- Select Division --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Month</label>
+              <input type="month" id="inputMonth" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Interruption Report File (.csv or .xlsx)</label>
             <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-500 transition cursor-pointer bg-slate-50/50">
@@ -261,8 +286,11 @@
 
   <script src="/js/core/utils.js"></script>
   <script src="/js/core/auth-guard.js"></script>
-  <script src="/js/core/api.js"></script>
-  <script src="/js/ui/modals.js"></script>
-  <script src="/js/pages/interruption-upload.js"></script>
+  <script src="/js/core/api.js?v=20261203"></script>
+  <script src="/js/ui/modals.js?v=20261203"></script>
+  <script src="/js/pages/interruption-upload.js?v=20261203"></script>
+  <script src="/js/core/api.js?v=20261203b"></script>
+  <script src="/js/ui/modals.js?v=20261203b"></script>
+  <script src="/js/pages/interruption-upload.js?v=20261203b"></script>
 </body>
 </html>

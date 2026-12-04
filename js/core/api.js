@@ -19,6 +19,11 @@ const API_BASE = _isLocalDev
   ? "http://localhost:8000"
   : "https://workstatus-api.onrender.com";
 
+// Expose API_BASE and helper globally so pages can reference `${API_BASE}/...` reliably
+window.API_BASE = API_BASE;
+window.getApiBase = () => API_BASE;
+window.apiFetch = apiFetch;
+
 // Debug log — check browser console to see which backend is being used
 console.log(`[api] env=${_isLocalDev ? "local" : "prod"} base=${API_BASE}`);
 

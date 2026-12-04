@@ -2,15 +2,10 @@
 // Interruption Report Upload Page Logic (Steps 1–5)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-let selectedFile = null;
-let previewData = null;
-let structureResolutions = {
-    zones: {},
-    regions: {},
-    divisions: {},
-    substations: {},
-    feeders: {}
-};
+let uploadFilterData = { zones: [], regions: [], divisions: [], substations: [], availableMonths: [] };
+let selectedZoneId = "";
+let selectedRegionId = "";
+let selectedDivisionId = "";
 
 document.addEventListener("DOMContentLoaded", () => {
     const user = getCurrentUser();
@@ -32,10 +27,66 @@ document.addEventListener("DOMContentLoaded", () => {
             banner.classList.remove("hidden");
             bannerText.textContent = `Division: ${qDivision || '-'}, Month: ${qMonth || '-'}`;
         }
+        if (qMonth) {
+            const inputMonth = document.getElementById("inputMonth");
+            if (inputMonth) inputMonth.value = qMonth;
+        }
     }
 
     setupDragAndDrop();
     loadUploadHistory();
+    loadUploadFilters(qDivision);
+});
+
+async function loadUploadFilters(preselectedDivisionName = "") {
+    try {
+        const p = new URLSearchParams();
+        if (selectedZoneId) p.append("zoneId", selectedZoneId);
+        if (selectedRegionId) p.append("regionId", selectedRegionId);
+        if (selectedDivisionId) p.append("divisionId", selectedDivisionId);
+
+        const res = await apiFetch(`/api/blocks/interruption_report/ir/filters?${p.toString()}`);
+        uploadFilterData = res || { zones: [], regions: [], divisions: [], substations: [], availableMonths: [] };
+        populateUploadDropdowns(preselectedDivisionName);
+    } catch (e) {
+        console.error("Failed to load upload filters:", e);
+    }
+}
+
+function populateUploadDropdowns(preselectedDivisionName = "") {
+    const zSel = document.getElementById("selectZone");
+    const rSel = document.getElementById("selectRegion");
+    const dSel = document.getElementById("selectDivision");
+
+    if (zSel) zSel.innerHTML = `<option value="">-- All / Auto --</option>` + (uploadFilterData.zones || []).map(z => `<option value="${z.id}" ${z.id === selectedZoneId ? 'selected' : ''}>${z.name}</option>`).join("");
+    if (rSel) rSel.innerHTML = `<option value="">-- All / Auto --</option>` + (uploadFilterData.regions || []).map(r => `<option value="${r.id}" ${r.id === selectedRegionId ? 'selected' : ''}>${r.name}</option>`).join("");
+    
+    if (dSel) {
+        let divHtml = `<option value="">-- Select Division --</option>`;
+        (uploadFilterData.divisions || []).forEach(d => {
+            const isSelected = d.id === selectedDivisionId || (preselectedDivisionName && d.name.toLowerCase() === preselectedDivisionName.toLowerCase());
+            if (isSelected && !selectedDivisionId) {
+                selectedDivisionId = d.id;
+            }
+            divHtml += `<option value="${d.id}" ${isSelected ? 'selected' : ''}>${d.name}</option>`;
+        });
+        dSel.innerHTML = divHtml;
+    }
+}
+
+document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "selectZone") {
+        selectedZoneId = e.target.value;
+        selectedRegionId = "";
+        selectedDivisionId = "";
+        loadUploadFilters();
+    } else if (e.target && e.target.id === "selectRegion") {
+        selectedRegionId = e.target.value;
+        selectedDivisionId = "";
+        loadUploadFilters();
+    } else if (e.target && e.target.id === "selectDivision") {
+        selectedDivisionId = e.target.value;
+    }
 });
 
 function setupDragAndDrop() {
@@ -96,12 +147,25 @@ async function handlePreviewUpload() {
     const formData = new FormData();
     formData.append("file", selectedFile);
 
-    const zoneOverride = document.getElementById("inputZone")?.value;
-    const regionOverride = document.getElementById("inputRegion")?.value;
-    let url = "/api/blocks/interruption_report/upload/preview";
+    const zoneSel = document.getElementById("selectZone");
+    const regionSel = document.getElementById("selectRegion");
+    const divisionSel = document.getElementById("selectDivision");
+    const monthInput = document.getElementById("inputMonth");
+
     const queryParams = [];
-    if (zoneOverride) queryParams.push(`query_zone=${encodeURIComponent(zoneOverride)}`);
-    if (regionOverride) queryParams.push(`query_region=${encodeURIComponent(regionOverride)}`);
+    
+    // Check dropdowns first, fall back to excelMeta inputs if present
+    const zoneVal = zoneSel?.selectedOptions?.[0]?.textContent && zoneSel.value ? zoneSel.selectedOptions[0].textContent : document.getElementById("inputZone")?.value;
+    const regionVal = regionSel?.selectedOptions?.[0]?.textContent && regionSel.value ? regionSel.selectedOptions[0].textContent : document.getElementById("inputRegion")?.value;
+    const divisionVal = divisionSel?.selectedOptions?.[0]?.textContent && divisionSel.value ? divisionSel.selectedOptions[0].textContent : "";
+    const monthVal = monthInput?.value;
+
+    if (zoneVal && !zoneVal.startsWith("--")) queryParams.push(`query_zone=${encodeURIComponent(zoneVal)}`);
+    if (regionVal && !regionVal.startsWith("--")) queryParams.push(`query_region=${encodeURIComponent(regionVal)}`);
+    if (divisionVal && !divisionVal.startsWith("--")) queryParams.push(`query_division=${encodeURIComponent(divisionVal)}`);
+    if (monthVal) queryParams.push(`query_month=${encodeURIComponent(monthVal)}`);
+
+    let url = `${API_BASE}/api/blocks/interruption_report/upload/preview`;
     if (queryParams.length > 0) {
         url += "?" + queryParams.join("&");
     }
@@ -382,24 +446,15 @@ async function handleConfirmUpload() {
     };
 
     try {
-        const res = await fetch("/api/blocks/interruption_report/upload/confirm", {
+        const data = await apiFetch(`/api/blocks/interruption_report/upload/confirm`, {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
-            },
             body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        spinner.classList.add("hidden");
+        spinner.classList.remove("flex");
         btnConfirm.removeAttribute("disabled");
         btnConfirm.textContent = "🚀 Confirm & Commit Upload";
-
-        if (!res.ok) {
-            showToast(data.detail || "Upload failed - no data was saved", "error");
-            btnConfirm.insertAdjacentHTML('afterend', `<div class="mt-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 font-bold">Upload failed - no data was saved: ${escapeHtml(data.detail || 'Unknown error')}</div>`);
-            return;
-        }
 
         document.getElementById("previewCard").classList.add("hidden");
         const successCard = document.getElementById("successCard");
@@ -431,12 +486,23 @@ async function downloadCorrectedCsv() {
     const formData = new FormData();
     formData.append("file", selectedFile);
 
-    const zoneOverride = document.getElementById("inputZone")?.value;
-    const regionOverride = document.getElementById("inputRegion")?.value;
-    let url = "/api/blocks/interruption_report/upload/corrected-csv";
+    const zoneSel = document.getElementById("selectZone");
+    const regionSel = document.getElementById("selectRegion");
+    const divisionSel = document.getElementById("selectDivision");
+    const monthInput = document.getElementById("inputMonth");
+
     const qp = [];
-    if (zoneOverride) qp.push(`zone=${encodeURIComponent(zoneOverride)}`);
-    if (regionOverride) qp.push(`region=${encodeURIComponent(regionOverride)}`);
+    const zoneVal = zoneSel?.selectedOptions?.[0]?.textContent && zoneSel.value ? zoneSel.selectedOptions[0].textContent : document.getElementById("inputZone")?.value;
+    const regionVal = regionSel?.selectedOptions?.[0]?.textContent && regionSel.value ? regionSel.selectedOptions[0].textContent : document.getElementById("inputRegion")?.value;
+    const divisionVal = divisionSel?.selectedOptions?.[0]?.textContent && divisionSel.value ? divisionSel.selectedOptions[0].textContent : "";
+    const monthVal = monthInput?.value;
+
+    if (zoneVal && !zoneVal.startsWith("--")) qp.push(`zone=${encodeURIComponent(zoneVal)}`);
+    if (regionVal && !regionVal.startsWith("--")) qp.push(`region=${encodeURIComponent(regionVal)}`);
+    if (divisionVal && !divisionVal.startsWith("--")) qp.push(`division=${encodeURIComponent(divisionVal)}`);
+    if (monthVal) qp.push(`month=${encodeURIComponent(monthVal)}`);
+
+    let url = `${API_BASE}/api/blocks/interruption_report/upload/corrected-csv`;
     if (qp.length > 0) url += "?" + qp.join("&");
 
     try {
@@ -476,19 +542,8 @@ async function loadUploadHistory() {
     if (!tbody) return;
 
     try {
-        const res = await fetch("/api/blocks/interruption_report/uploads", {
-            headers: {
-                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
-            }
-        });
-
-        if (!res.ok) {
-            tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Failed to load upload history</td></tr>`;
-            return;
-        }
-
-        const data = await res.json();
-        const uploads = data.uploads || [];
+        const data = await apiFetch(`/api/blocks/interruption_report/uploads`);
+        const uploads = data.items || data.uploads || [];
 
         if (uploads.length === 0) {
             tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No upload history found</td></tr>`;
@@ -517,15 +572,15 @@ async function loadUploadHistory() {
                 <td class="p-2.5 font-semibold text-slate-800">${rowsSaved}</td>
                 <td class="p-2.5 text-slate-500 text-[11px]">${uploadedAt}</td>
                 <td class="p-2.5 text-right">
-                    ${status !== 'undone' ? `<button onclick="confirmUndoUpload('${uploadId}', '${escapeHtml(filename)}')"" class="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-bold text-xs transition">Undo this upload</button>` : `<span class="text-slate-400 text-xs italic">Revoked</span>`}
+                    ${status !== 'undone' ? `<button onclick="confirmUndoUpload('${uploadId}', '${escapeHtml(filename)}')" class="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded font-bold text-xs transition">Undo this upload</button>` : `<span class="text-slate-400 text-xs italic">Revoked</span>`}
                 </td>
             `;
             tbody.appendChild(tr);
         });
 
     } catch (err) {
-        console.error(err);
-        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Error loading upload history</td></tr>`;
+        console.error("Failed to load upload history:", err);
+        tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-red-500">Failed to load upload history: ${escapeHtml(err.message || err)}</td></tr>`;
     }
 }
 
@@ -537,23 +592,14 @@ function confirmUndoUpload(uploadId, filename) {
 
 async function executeUndoUpload(uploadId) {
     try {
-        const res = await fetch(`/api/blocks/interruption_report/uploads/${uploadId}/undo`, {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${localStorage.getItem("token") || ""}`
-            }
+        const data = await apiFetch(`/api/blocks/interruption_report/uploads/${uploadId}/undo`, {
+            method: "POST"
         });
-
-        const data = await res.json();
-        if (!res.ok) {
-            showToast(data.detail || "Failed to undo upload", "error");
-            return;
-        }
 
         showToast("Upload successfully undone and records rolled back", "success");
         loadUploadHistory();
     } catch (err) {
         console.error(err);
-        showToast("Network error during undo", "error");
+        showToast(err.message || "Network error during undo", "error");
     }
 }

@@ -440,37 +440,70 @@
         const bodyContentEl = document.getElementById("modalBodyContent");
         if (bodyContentEl) {
             bodyContentEl.innerHTML = `
-                <!-- Identity & Planning -->
+                <!-- Basic / Hierarchy Info -->
                 <div class="section-block">
-                    <div class="section-block-header">🆔 Identity & Planning</div>
+                    <div class="section-block-header">🏢 Hierarchy & Basic Info</div>
                     <div class="grid-3">
-                        <div><div class="data-lbl">Scheme Head</div><div class="data-val" id="modalHead">${escapeHtml(scheme.scheme_head || "—")}</div></div>
-                        <div><div class="data-lbl">TAA Date</div><div class="data-val ${scheme.taa_date ? '' : 'gray'}" id="modalTaaDate">${escapeHtml(scheme.taa_date || "--")}</div></div>
-                        <div><div class="data-lbl">Target Date</div><div class="data-val ${scheme.target_date ? '' : 'gray'}" id="modalTargetDate">${escapeHtml(scheme.target_date || "--")}</div></div>
+                        <div><div class="data-lbl">Phase</div><div class="data-val">${escapeHtml(scheme.phase || "—")}</div></div>
+                        <div><div class="data-lbl">Zone</div><div class="data-val">${escapeHtml(scheme.zone || "—")}</div></div>
+                        <div><div class="data-lbl">Region</div><div class="data-val">${escapeHtml(scheme.region || "—")}</div></div>
                     </div>
-                    <div style="margin-top:15px;"><div class="data-lbl">Presently With</div><div class="data-val" id="modalPresentlyWith">${escapeHtml(scheme.presently_with || "—")}</div></div>
-                </div>
-
-                <!-- Cost -->
-                <div class="section-block">
-                    <div class="section-block-header">💰 Cost (Values in ₹ Lakh / Cr)</div>
-                    <div class="grid-3">
-                        <div><div class="data-lbl">TAA Value</div><div class="data-val" id="modalTaaValue">${scheme.taa_value !== undefined && scheme.taa_value !== null ? scheme.taa_value : '—'}</div></div>
-                        <div><div class="data-lbl">Billed Value Till Date</div><div class="data-val" id="modalBilledValue">${scheme.billed_value !== undefined && scheme.billed_value !== null ? scheme.billed_value : '—'}</div></div>
+                    <div class="grid-3" style="margin-top: 15px;">
+                        <div><div class="data-lbl">Division</div><div class="data-val">${escapeHtml(scheme.division || "—")}</div></div>
+                        <div><div class="data-lbl">Voltage Level</div><div class="data-val">${escapeHtml(scheme.voltage_level || "—")}</div></div>
+                        <div><div class="data-lbl">Scheme Head</div><div class="data-val">${escapeHtml(scheme.scheme_head || "—")}</div></div>
                     </div>
                 </div>
 
-                <!-- Technical Parameters -->
+                <!-- Scheme & Technical Details -->
                 <div class="section-block">
-                    <div class="section-block-header">⚙️ Technical Parameters</div>
-                    <div style="margin-bottom:15px;"><div class="data-lbl">Related SS</div><div class="data-val" id="modalRelatedSS">${escapeHtml(scheme.related_ss || scheme.substation || "—")}</div></div>
-                    <div><div class="data-lbl">Major Material Requirement</div><div class="data-val" id="modalMaterial">${escapeHtml(scheme.major_materials || scheme.major_material || "—")}</div></div>
+                    <div class="section-block-header">⚙️ Scheme & Technical Details</div>
+                    <div style="margin-bottom:15px;"><div class="data-lbl">Name of Scheme</div><div class="data-val" style="color: #2563eb;">${escapeHtml(scheme.scheme_name || "—")}</div></div>
+                    <div class="grid-3" style="margin-bottom: 15px;">
+                        <div><div class="data-lbl">Existing Parameter</div><div class="data-val">${escapeHtml(scheme.existing_parameter || "—")}</div></div>
+                        <div><div class="data-lbl">Proposed Parameter</div><div class="data-val">${escapeHtml(scheme.proposed_parameter || "—")}</div></div>
+                        <div><div class="data-lbl">Loading / Peak Load</div><div class="data-val">${escapeHtml(scheme.loading_peak || "—")}</div></div>
+                    </div>
+                    <div class="grid-2" style="margin-bottom: 15px;">
+                        <div><div class="data-lbl">Related Substation (SS)</div><div class="data-val">${escapeHtml(scheme.related_ss || scheme.substation || "—")}</div></div>
+                        <div><div class="data-lbl">eOffice Ref.</div><div class="data-val">${escapeHtml(scheme.eoffice_ref || "—")}</div></div>
+                    </div>
+                    <div><div class="data-lbl">Major Material Requirement</div><div class="data-val" style="font-weight: 600; white-space: pre-wrap;">${escapeHtml(scheme.major_material || scheme.major_materials || "—")}</div></div>
                 </div>
 
-                <!-- Work Status -->
+                <!-- Financial / Estimate Details -->
                 <div class="section-block">
-                    <div class="section-block-header">📈 Work Status</div>
-                    <div class="work-status-box" id="modalWorkStatus">${escapeHtml(scheme.work_status || scheme.detailed_status || "No remarks provided.")}</div>
+                    <div class="section-block-header">💰 Financial / Estimate Details</div>
+                    <div class="grid-3">
+                        <div><div class="data-lbl">TAA No.</div><div class="data-val">${escapeHtml(scheme.taa_no || "—")}</div></div>
+                        <div><div class="data-lbl">TAA Value (₹)</div><div class="data-val">${scheme.taa_value !== undefined && scheme.taa_value !== null && scheme.taa_value !== '' ? scheme.taa_value : '—'}</div></div>
+                        <div><div class="data-lbl">Billed Value (₹)</div><div class="data-val">${scheme.billed_value !== undefined && scheme.billed_value !== null && scheme.billed_value !== '' ? scheme.billed_value : '—'}</div></div>
+                    </div>
+                </div>
+
+                <!-- Timeline & Dates -->
+                <div class="section-block">
+                    <div class="section-block-header">⏱️ Timeline & Dates</div>
+                    <div class="grid-3">
+                        <div><div class="data-lbl">Planning Date</div><div class="data-val">${escapeHtml(scheme.planning_date || "—")}</div></div>
+                        <div><div class="data-lbl">Proposal Initiate Date</div><div class="data-val">${escapeHtml(scheme.proposal_initiate_date || "—")}</div></div>
+                        <div><div class="data-lbl">TAA Date</div><div class="data-val">${escapeHtml(scheme.taa_date || "—")}</div></div>
+                    </div>
+                    <div class="grid-3" style="margin-top: 15px;">
+                        <div><div class="data-lbl">Target Date</div><div class="data-val">${escapeHtml(scheme.target_date || "—")}</div></div>
+                        <div><div class="data-lbl">Updated At</div><div class="data-val">${escapeHtml(formatDate ? formatDate(scheme.updated_at) : (scheme.updated_at || "—"))}</div></div>
+                        <div><div class="data-lbl">Created At</div><div class="data-val">${escapeHtml(formatDate ? formatDate(scheme.created_at) : (scheme.created_at || "—"))}</div></div>
+                    </div>
+                </div>
+
+                <!-- Remarks / Other Info -->
+                <div class="section-block">
+                    <div class="section-block-header">📝 Remarks & Other Info</div>
+                    <div class="grid-2" style="margin-bottom: 15px;">
+                        <div><div class="data-lbl">Presently With</div><div class="data-val">${escapeHtml(scheme.presently_with || "—")}</div></div>
+                        <div><div class="data-lbl">Priority</div><div class="data-val">${escapeHtml(scheme.priority || "—")}</div></div>
+                    </div>
+                    <div><div class="data-lbl">Detailed Work Status</div><div class="work-status-box" style="margin-top: 6px;">${escapeHtml(scheme.detailed_status || scheme.work_status || "No remarks provided.")}</div></div>
                 </div>
             `;
         }
